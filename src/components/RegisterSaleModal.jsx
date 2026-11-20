@@ -4,11 +4,14 @@ import ProductPicker from './ProductPicker'
 import { formatBRL } from '../lib/format'
 import {
   CHANNELS,
+  RELEASE_DAYS,
   SALE_KINDS,
   amountAfterDiscount,
   commissionAmount,
   moneyToInput,
   parseMoney,
+  releaseDate,
+  shortDate,
   suggestedAmount,
   todayISO,
 } from '../lib/sales'
@@ -102,6 +105,8 @@ export default function RegisterSaleModal({ products, accounts = [], initialKind
         ? paidNum
         : 0
   const profit = net - cost
+  // Canais como a Liga Pokémon só liberam o dinheiro alguns dias depois da venda.
+  const release = soldAt ? releaseDate({ channel, sold_at: soldAt }) : null
 
   async function handleSubmit(e) {
     e.preventDefault()
@@ -337,6 +342,13 @@ export default function RegisterSaleModal({ products, accounts = [], initialKind
                 </option>
               ))}
             </select>
+            {release && (
+              <p className="mt-1 text-xs text-gold-500">
+                {release > todayISO()
+                  ? `O dinheiro só é liberado em ${shortDate(release)} (${RELEASE_DAYS[channel]} dias).`
+                  : `O dinheiro já foi liberado em ${shortDate(release)}.`}
+              </p>
+            )}
           </div>
           <div>
             <label className={labelClass}>
@@ -383,7 +395,7 @@ export default function RegisterSaleModal({ products, accounts = [], initialKind
 
         {grossOk && Number.isFinite(profit) && (
           <p className="text-sm text-gray-400">
-            desta venda sobra{' '}
+            lucro desta venda{' '}
             <b className={profit >= 0 ? 'text-green-400' : 'text-red-400'}>{formatBRL(profit)}</b>{' '}
             <span className="text-gray-500">
               ({kind === 'product' ? 'recebido − custo' : kind === 'service' && cost > 0 ? 'recebido − o que você pagou' : 'valor recebido'})

@@ -7,8 +7,9 @@ const HEIGHT = 220
 const PAD = { top: 12, right: 8, bottom: 28, left: 8 }
 const MIN_BAR = 2
 const MAX_BAR_WIDTH = 34
+const PENDING_COLOR = '#f5c518' // o mesmo gold-500 do tema
 
-// Gráfico de barras do faturamento por dia. `data`: [{ date, amount, count }].
+// Gráfico de barras do faturamento por dia. `data`: [{ date, amount, count, pending }].
 // Dias depois de `todayDate` (o resto do mês) aparecem como um traço fraco, sem valor.
 export default function SalesChart({ data, todayDate }) {
   const [active, setActive] = useState(null)
@@ -58,18 +59,39 @@ export default function SalesChart({ data, todayDate }) {
         onPointerDown={handlePointer}
         onPointerLeave={() => setActive(null)}
       >
-        {bars.map((bar, i) => (
-          <rect
-            key={bar.date}
-            x={bar.x}
-            y={bar.y}
-            width={bar.width}
-            height={bar.height}
-            rx={Math.min(4, bar.width / 2)}
-            fill={bar.future ? '#161d31' : bar.amount > 0 ? (i === active ? '#86efac' : '#4ade80') : '#1f2740'}
-            opacity={bar.amount > 0 && i !== bestIndex && active === null ? 0.85 : 1}
-          />
-        ))}
+        {bars.map((bar, i) => {
+          const radius = Math.min(4, bar.width / 2)
+          const opacity = bar.amount > 0 && i !== bestIndex && active === null ? 0.85 : 1
+          // A parte ainda não liberada fica no topo da barra, em outra cor, na proporção do valor.
+          const pendingHeight = bar.amount > 0 ? Math.min(bar.height, (bar.pending / bar.amount) * bar.height) : 0
+          return (
+            <g key={bar.date} opacity={opacity}>
+              <rect
+                x={bar.x}
+                y={bar.y}
+                width={bar.width}
+                height={bar.height}
+                rx={radius}
+                fill={bar.future ? '#161d31' : bar.amount > 0 ? (i === active ? '#86efac' : '#4ade80') : '#1f2740'}
+              />
+              {pendingHeight > 0 && (
+                <>
+                  <clipPath id={`bar-${bar.date}`}>
+                    <rect x={bar.x} y={bar.y} width={bar.width} height={bar.height} rx={radius} />
+                  </clipPath>
+                  <rect
+                    x={bar.x}
+                    y={bar.y}
+                    width={bar.width}
+                    height={pendingHeight}
+                    fill={i === active ? '#fde68a' : PENDING_COLOR}
+                    clipPath={`url(#bar-${bar.date})`}
+                  />
+                </>
+              )}
+            </g>
+          )
+        })}
 
         <text x={PAD.left} y={HEIGHT - 8} fontSize="12" fill="#6b7280">
           {bars.length ? shortDate(bars[0].date) : ''}
@@ -107,6 +129,7 @@ export default function SalesChart({ data, todayDate }) {
             {shortDate(current.date)} · {current.count} {current.count === 1 ? 'venda' : 'vendas'}
           </p>
           <p className="font-semibold text-green-400">{formatBRL(current.amount)}</p>
+          {current.pending > 0 && <p className="text-gold-500">a receber {formatBRL(current.pending)}</p>}
         </div>
       )}
     </div>

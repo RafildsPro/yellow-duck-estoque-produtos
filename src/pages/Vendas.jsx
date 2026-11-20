@@ -8,14 +8,18 @@ import { formatBRL } from '../lib/format'
 import { normalize } from '../lib/normalize'
 import {
   PERIODS,
+  RELEASE_DAYS,
   SALE_KINDS,
   dailySeries,
   dayLabel,
+  daysBetween,
   groupByDay,
   hasNoCost,
-  monthEnd,
+  isPending,
   monthLabel,
   periodRange,
+  receivable,
+  releaseDate,
   saleCost,
   saleProfit,
   saleTitle,
@@ -46,10 +50,12 @@ export default function Vendas() {
 
   const summary = useMemo(() => summarize(sales, today), [sales, today])
   const periodSales = useMemo(() => sales.filter((s) => s.sold_at >= from && s.sold_at <= to), [sales, from, to])
-  // No gráfico, "Este mês" mostra o mês inteiro (dias futuros vazios) para ver a barra subindo.
-  const chartTo = period === 'month' ? monthEnd(today) : to
-  const series = useMemo(() => dailySeries(sales, from, chartTo), [sales, from, chartTo])
+  // "Este mês" vai do dia 1º ao último dia do mês (dias futuros vazios) para ver a barra subindo.
+  const series = useMemo(() => dailySeries(sales, from, to, today), [sales, from, to, today])
   const periodTotal = series.reduce((sum, d) => sum + d.amount, 0)
+  const hasPendingInChart = series.some((d) => d.pending > 0)
+  // Dinheiro de vendas que ainda não foi liberado (Liga Pokémon), de qualquer período.
+  const toReceive = useMemo(() => receivable(sales, today), [sales, today])
   const bestDay = series.reduce((best, d) => (d.amount > best.amount ? d : best), { amount: 0 })
 
   const filtered = useMemo(() => {
@@ -96,7 +102,7 @@ export default function Vendas() {
   }
 
   function handleExportCSV() {
-    const headers = ['Data', 'Tipo', 'Descrição', 'Quantidade', 'Recebido', 'Desconto', 'Custo', 'Sobrou', 'Canal', 'Conta']
+    const headers = ['Data', 'Tipo', 'Descrição', 'Quantidade', 'Recebido', 'Desconto', 'Custo', 'Lucro', 'Canal', 'Conta', 'Libera em']
     const rows = filtered.map((s) => [
       s.sold_at.split('-').reverse().join('/'),
       SALE_KINDS[s.kind].label,
@@ -108,6 +114,7 @@ export default function Vendas() {
       saleProfit(s),
       s.channel || '',
       s.account || '',
+      releaseDate(s)?.split('-').reverse().join('/') ?? '',
     ])
     downloadCSV(`vendas-${from}_a_${to}.csv`, headers, rows)
   }
@@ -120,7 +127,7 @@ export default function Vendas() {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-xl font-semibold text-gray-100">Vendas</h1>
-          <p className="mt-1 text-sm text-gray-400">Faturamento, o que sobrou e o que você vendeu.</p>
+          <p className="mt-1 text-sm text-gray-400">Faturamento, lucro e o que você vendeu.</p>
         </div>
         {!missingSetup && (
           <button
@@ -148,19 +155,28 @@ export default function Vendas() {
 
       {!missingSetup && (
         <>
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
             <div className="rounded-2xl border border-navy-700 bg-navy-900 p-5">
               <p className="text-sm text-gray-400">Vendeu hoje</p>
               <p className="mt-1 text-3xl font-bold text-green-400">{formatBRL(summary.today.amount)}</p>
               <p className="mt-2 text-sm text-gray-400">
                 em {plural(summary.today.count, 'venda', 'vendas')} · ontem{' '}
-                <b className="text-gray-200">{formatBRL(summary.yesterday.amount)}</b> · {monthLabel(today).split(' ')[0]}{' '}
-                <b className="text-gray-200">{formatBRL(month.amount)}</b> em {plural(month.count, 'venda', 'vendas')}
+                <b className="text-gray-200">{formatBRL(summary.yesterday.amount)}</b>
               </p>
             </div>
 
             <div className="rounded-2xl border border-navy-700 bg-navy-900 p-5">
-              <p className="text-sm text-gray-400">Sobrou no mês</p>
+              <p className="text-sm text-gray-400">Faturamento do mês</p>
+              <p className="mt-1 text-3xl font-bold text-green-400">{formatBRL(month.amount)}</p>
+              <p className="mt-2 text-sm text-gray-400">
+                {plural(month.count, 'venda', 'vendas')} em {monthLabel(today).split(' ')[0]} · média{' '}
+                <b className="text-gray-200">{formatBRL(summary.averagePerDay)}</b> por dia
+              </p>
+              <p className="mt-1 text-xs text-gray-500">do dia 1º ao último dia do mês, não são os últimos 30 dias</p>
+            </div>
+
+            <div className="rounded-2xl border border-navy-700 bg-navy-900 p-5">
+              <p className="text-sm text-gray-400">Lucro no mês</p>
               <p className="mt-1 text-3xl font-bold text-green-400">{formatBRL(month.profit)}</p>
               <p className="mt-2 text-sm text-gray-400">
                 {marginPct}% do faturamento, depois do custo dos produtos.
@@ -173,6 +189,30 @@ export default function Vendas() {
               )}
             </div>
           </div>
+
+          {toReceive.amount > 0 && (
+            <div className="rounded-xl border border-gold-600/50 bg-gold-500/10 px-4 py-3">
+              <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+                <div>
+                  <p className="text-xs text-gray-400">
+                    A receber · Liga Pokémon (libera {RELEASE_DAYS['Liga Pokémon']} dias depois da venda)
+                  </p>
+                  <p className="text-xl font-bold text-gold-500">{formatBRL(toReceive.amount)}</p>
+                </div>
+                <ul className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-gray-300">
+                  <li className="text-gray-500">libera em</li>
+                  {toReceive.schedule.slice(0, 4).map(({ date, amount }) => (
+                    <li key={date} title={`em ${daysBetween(today, date)} dias`}>
+                      {shortDate(date)} <b className="text-gold-500">{formatBRL(amount)}</b>
+                    </li>
+                  ))}
+                  {toReceive.schedule.length > 4 && (
+                    <li className="text-gray-500">+ {toReceive.schedule.length - 4} depois</li>
+                  )}
+                </ul>
+              </div>
+            </div>
+          )}
 
           <div className="rounded-2xl border border-navy-700 bg-navy-900 p-5">
             <h2 className="font-semibold text-gray-100">Registrar venda</h2>
@@ -198,10 +238,7 @@ export default function Vendas() {
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <h2 className="font-semibold text-gray-100">Faturamento por dia</h2>
-                <p className="text-sm text-gray-400">
-                  <b className="text-gray-200">{formatBRL(periodTotal)}</b> em {periodSales.length}{' '}
-                  {periodSales.length === 1 ? 'venda' : 'vendas'} · {periodLabel}
-                </p>
+                <p className="text-sm text-gray-400">Quanto você vendeu em cada dia.</p>
               </div>
               <div className="flex gap-1 rounded-xl bg-navy-800 p-1">
                 {PERIODS.map((p) => (
@@ -218,15 +255,37 @@ export default function Vendas() {
               </div>
             </div>
 
-            {bestDay.amount > 0 && (
-              <p className="mt-3 text-right text-xs font-semibold text-green-400">
-                melhor dia · {formatBRL(bestDay.amount)} ({shortDate(bestDay.date)})
-              </p>
-            )}
-            <div className="mt-1">
+            <div className="mt-4 flex flex-wrap gap-x-10 gap-y-3">
+              <div>
+                <p className="text-xs text-gray-400">Total · {periodLabel}</p>
+                <p className="text-xl font-bold text-gray-100">{formatBRL(periodTotal)}</p>
+                <p className="text-xs text-gray-500">
+                  em {periodSales.length} {periodSales.length === 1 ? 'venda' : 'vendas'}
+                </p>
+              </div>
+              {bestDay.amount > 0 && (
+                <div>
+                  <p className="text-xs text-gray-400">Melhor dia</p>
+                  <p className="text-xl font-bold text-green-400">{formatBRL(bestDay.amount)}</p>
+                  <p className="text-xs text-gray-500">{shortDate(bestDay.date)}</p>
+                </div>
+              )}
+            </div>
+            <div className="mt-2">
               <SalesChart data={series} todayDate={today} />
             </div>
             <p className="mt-1 text-xs text-gray-500">Toque ou passe o mouse sobre um dia para ver o valor.</p>
+            {hasPendingInChart && (
+              <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-gray-400">
+                <span className="flex items-center gap-1.5">
+                  <span className="inline-block h-2.5 w-2.5 rounded-sm bg-green-400" /> já liberado
+                </span>
+                <span className="flex items-center gap-1.5">
+                  <span className="inline-block h-2.5 w-2.5 rounded-sm bg-gold-500" /> a receber (Liga Pokémon, em{' '}
+                  {RELEASE_DAYS['Liga Pokémon']} dias)
+                </span>
+              </p>
+            )}
           </div>
 
           <div className="rounded-2xl border border-navy-700 bg-navy-900 p-5">
@@ -276,13 +335,18 @@ export default function Vendas() {
                             </div>
                             <div className="flex-shrink-0 text-right">
                               <p className="text-sm font-bold text-green-400">+ {formatBRL(sale.amount)}</p>
+                              {isPending(sale, today) && (
+                                <p className="text-xs font-semibold text-gold-500">
+                                  a receber · libera {shortDate(releaseDate(sale))}
+                                </p>
+                              )}
                               {hasNoCost(sale) ? (
                                 <p className="text-xs text-gold-500">
                                   {sale.kind === 'service' ? 'sem custo informado' : 'sem custo cadastrado'}
                                 </p>
                               ) : (
                                 <p className="text-xs text-gray-500">
-                                  sobrou <b className="text-green-400">{formatBRL(saleProfit(sale))}</b>
+                                  lucro <b className="text-green-400">{formatBRL(saleProfit(sale))}</b>
                                 </p>
                               )}
                             </div>

@@ -10,6 +10,9 @@ export const SALE_KINDS = {
 
 export const CHANNELS = ['WhatsApp', 'Presencial', 'Instagram', 'Liga Pokémon', 'Mercado Livre', 'Outro']
 
+// Canais que só liberam o dinheiro alguns dias depois da venda (Liga Pokémon: 30 dias).
+export const RELEASE_DAYS = { 'Liga Pokémon': 30 }
+
 export const PERIODS = [
   { key: 'month', label: 'Este mês' },
   { key: '7', label: '7 dias' },
@@ -30,6 +33,9 @@ export function addDays(iso, days) {
   return date.toISOString().slice(0, 10)
 }
 
+// Quantos dias faltam de `from` até `to` (negativo se `to` já passou).
+export const daysBetween = (from, to) => Math.round((new Date(`${to}T12:00:00Z`) - new Date(`${from}T12:00:00Z`)) / 86400000)
+
 export const monthStart = (iso) => `${iso.slice(0, 8)}01`
 
 // Último dia do mês de uma data ("2026-11-03" -> "2026-11-30").
@@ -46,7 +52,7 @@ export function eachDay(from, to) {
 }
 
 export function periodRange(period, today) {
-  if (period === 'month') return { from: monthStart(today), to: today }
+  if (period === 'month') return { from: monthStart(today), to: monthEnd(today) }
   return { from: addDays(today, -(Number(period) - 1)), to: today }
 }
 
@@ -78,12 +84,38 @@ export const paidIntoAccount = (gross, discount, fee = 0) =>
 
 export const saleCost = (sale) => round2(Number(sale.unit_cost) * Number(sale.quantity))
 
-// O que sobrou: recebido − taxa − custo dos produtos.
+// Lucro: recebido − taxa − custo dos produtos.
 export const saleProfit = (sale) => round2(Number(sale.amount) - Number(sale.fee) - saleCost(sale))
 
-// Produto ou carta avulsa com custo 0: sem custo, o "sobrou" dela não é confiável.
+// Produto ou carta avulsa com custo 0: sem custo, o lucro dela não é confiável.
 export const hasNoCost = (sale) =>
   (sale.kind === 'product' || sale.kind === 'service') && Number(sale.unit_cost) === 0
+
+// Dia em que o dinheiro da venda é liberado, ou null se ele cai na hora.
+export function releaseDate(sale) {
+  const days = RELEASE_DAYS[sale.channel]
+  return days && sale.sold_at ? addDays(sale.sold_at, days) : null
+}
+
+// Venda cujo dinheiro ainda não foi liberado.
+export function isPending(sale, today) {
+  const release = releaseDate(sale)
+  return release !== null && release > today
+}
+
+// O que ainda vai ser liberado: o total e as datas de liberação, da mais próxima para a mais distante.
+export function receivable(sales, today) {
+  const byDate = new Map()
+  for (const sale of sales) {
+    if (!isPending(sale, today)) continue
+    const date = releaseDate(sale)
+    byDate.set(date, round2((byDate.get(date) ?? 0) + Number(sale.amount)))
+  }
+  const schedule = [...byDate.entries()]
+    .sort(([a], [b]) => (a < b ? -1 : 1))
+    .map(([date, amount]) => ({ date, amount }))
+  return { amount: round2(schedule.reduce((sum, item) => sum + item.amount, 0)), schedule }
+}
 
 function totals(sales) {
   let amount = 0
@@ -102,26 +134,30 @@ function totals(sales) {
 export function summarize(sales, today) {
   const yesterday = addDays(today, -1)
   const start = monthStart(today)
-  const inMonth = sales.filter((s) => s.sold_at >= start && s.sold_at <= today)
+  // O mês inteiro: uma venda com data de um dia que ainda vem também conta, para não ficar escondida.
+  const inMonth = sales.filter((s) => s.sold_at >= start && s.sold_at <= monthEnd(today))
   const month = totals(inMonth)
   const dayOfMonth = Number(today.slice(8, 10))
   return {
     today: totals(sales.filter((s) => s.sold_at === today)),
     yesterday: totals(sales.filter((s) => s.sold_at === yesterday)),
     month,
-    averagePerDay: round2(month.amount / dayOfMonth),
+    // a média é do que já foi vendido até hoje, sem contar datas que ainda vêm
+    averagePerDay: round2(totals(inMonth.filter((s) => s.sold_at <= today)).amount / dayOfMonth),
     // vendas em que o custo importa (produto e carta avulsa; comissão não tem custo)
     costSales: inMonth.filter((s) => s.kind === 'product' || s.kind === 'service').length,
   }
 }
 
-export function dailySeries(sales, from, to) {
-  const byDay = new Map(eachDay(from, to).map((date) => [date, { date, amount: 0, count: 0, profit: 0 }]))
+// `pending` é a parte de cada dia cujo dinheiro ainda não foi liberado (precisa de `today`).
+export function dailySeries(sales, from, to, today = null) {
+  const byDay = new Map(eachDay(from, to).map((date) => [date, { date, amount: 0, count: 0, profit: 0, pending: 0 }]))
   for (const sale of sales) {
     const day = byDay.get(sale.sold_at)
     if (!day) continue
     day.amount = round2(day.amount + Number(sale.amount))
     day.profit = round2(day.profit + saleProfit(sale))
+    if (today && isPending(sale, today)) day.pending = round2(day.pending + Number(sale.amount))
     day.count++
   }
   return [...byDay.values()]
@@ -144,6 +180,7 @@ export function dayLabel(iso, today) {
   const text = parts(iso, { day: 'numeric', month: 'long' })
   if (iso === today) return `Hoje · ${text}`
   if (iso === addDays(today, -1)) return `Ontem · ${text}`
+  if (iso === addDays(today, 1)) return `Amanhã · ${text}`
   return text
 }
 
