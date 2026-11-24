@@ -29,6 +29,7 @@ import {
 } from '../lib/sales'
 import RegisterSaleModal from '../components/RegisterSaleModal'
 import SalesChart from '../components/SalesChart'
+import PageHeader from '../components/PageHeader'
 
 const KIND_ICONS = { product: Package, service: Layers, commission: Handshake }
 
@@ -124,21 +125,22 @@ export default function Vendas() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-semibold text-gray-100">Vendas</h1>
-          <p className="mt-1 text-sm text-gray-400">Faturamento, lucro e o que você vendeu.</p>
-        </div>
-        {!missingSetup && (
-          <button
-            onClick={handleExportCSV}
-            className="flex items-center gap-2 rounded-lg border border-navy-600 px-4 py-2 text-sm font-semibold text-gray-100 hover:bg-navy-700"
-          >
-            <Download size={16} />
-            Exportar CSV
-          </button>
-        )}
-      </div>
+      <PageHeader
+        pokemon="meowth"
+        title="Vendas"
+        subtitle="Faturamento, lucro e o que você vendeu."
+        actions={
+          !missingSetup && (
+            <button
+              onClick={handleExportCSV}
+              className="flex items-center gap-2 rounded-lg border border-navy-600 bg-navy-900/60 px-4 py-2 text-sm font-semibold text-gray-100 hover:bg-navy-700"
+            >
+              <Download size={16} />
+              Exportar CSV
+            </button>
+          )
+        }
+      />
 
       {missingSetup && (
         <div className="flex gap-3 rounded-2xl border border-gold-600/50 bg-gold-500/10 p-4 text-sm text-gold-400">

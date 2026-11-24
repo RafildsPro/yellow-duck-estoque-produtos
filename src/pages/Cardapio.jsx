@@ -4,6 +4,7 @@ import { useProducts } from '../hooks/useProducts'
 import { groupBySection } from '../lib/catalog'
 import { loadImageAsJpegDataUrl } from '../lib/image'
 import { buildMenuPdf } from '../lib/menuPdf'
+import PageHeader from '../components/PageHeader'
 
 const STORAGE_KEY = 'cardapio-categorias-desmarcadas'
 
@@ -188,13 +189,11 @@ export default function Cardapio() {
 
   return (
     <div className="space-y-4">
-      <div>
-        <h1 className="text-xl font-semibold text-gray-100">Cardápio em PDF</h1>
-        <p className="mt-1 text-sm text-gray-400">
-          Monta o cardápio dos produtos que têm estoque, com foto e preço de venda, para enviar aos
-          clientes. O custo nunca aparece.
-        </p>
-      </div>
+      <PageHeader
+        pokemon="eevee"
+        title="Cardápio em PDF"
+        subtitle="Monta o cardápio dos produtos que têm estoque, com foto e preço de venda, para enviar aos clientes. O custo nunca aparece."
+      />
 
       <div className="space-y-4 rounded-2xl border border-navy-700 bg-navy-900 p-5">
         <Toggle

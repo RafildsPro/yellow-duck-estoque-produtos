@@ -4,6 +4,7 @@ import { useProducts } from '../hooks/useProducts'
 import { supabase } from '../lib/supabase'
 import { formatBRL } from '../lib/format'
 import { normalize } from '../lib/normalize'
+import PageHeader from '../components/PageHeader'
 
 const VITRINE_URL = 'https://yellow-vitrine.vercel.app'
 
@@ -174,24 +175,22 @@ export default function Vitrine() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-semibold text-gray-100">Vitrine</h1>
-          <p className="mt-1 max-w-2xl text-sm text-gray-400">
-            Escolha o que aparece na Vitrine. Só vai o que você marcar como Visível ou Pré-venda, e
-            o custo nunca é enviado. O que está na Vitrine e não existe no estoque fica como está.
-          </p>
-        </div>
-        <a
-          href={VITRINE_URL}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="flex items-center gap-2 rounded-lg border border-navy-600 px-4 py-2 text-sm font-semibold text-gray-100 hover:bg-navy-700"
-        >
-          <ExternalLink size={16} />
-          Abrir a Vitrine
-        </a>
-      </div>
+      <PageHeader
+        pokemon="pikachu"
+        title="Vitrine"
+        subtitle="Escolha o que aparece na Vitrine. Só vai o que você marcar como Visível ou Pré-venda, e o custo nunca é enviado. O que está na Vitrine e não existe no estoque fica como está."
+        actions={
+          <a
+            href={VITRINE_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-center gap-2 rounded-lg border border-navy-600 bg-navy-900/60 px-4 py-2 text-sm font-semibold text-gray-100 hover:bg-navy-700"
+          >
+            <ExternalLink size={16} />
+            Abrir a Vitrine
+          </a>
+        }
+      />
 
       {missingColumn && (
         <div className="flex gap-3 rounded-2xl border border-gold-600/50 bg-gold-500/10 p-4 text-sm text-gold-400">

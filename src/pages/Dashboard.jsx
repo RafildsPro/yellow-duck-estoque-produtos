@@ -3,6 +3,8 @@ import { Wallet, TrendingUp, PiggyBank, Boxes, AlertTriangle, Trash2 } from 'luc
 import { useProducts } from '../hooks/useProducts'
 import { formatBRL } from '../lib/format'
 import { LOW_STOCK_THRESHOLD } from '../lib/constants'
+import PageHeader from '../components/PageHeader'
+import MapaMG from '../components/MapaMG'
 
 function StatCard({ icon: Icon, label, value, accent }) {
   return (
@@ -80,7 +82,12 @@ export default function Dashboard() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-xl font-semibold text-gray-100">Dashboard</h1>
+      <div className="grid gap-4 lg:grid-cols-[1fr_15rem]">
+        <PageHeader pokemon="psyduck" title="Dashboard" fala="Bem-vindo à Yellow Duck!" />
+        <div className="hidden lg:block">
+          <MapaMG />
+        </div>
+      </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard icon={Wallet} label="Valor total em estoque" value={formatBRL(totalSaleValue)} accent />

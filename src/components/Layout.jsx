@@ -1,9 +1,18 @@
 import { NavLink, Outlet } from 'react-router-dom'
-import { LayoutDashboard, Package, History, FileText, Store, LogOut } from 'lucide-react'
+import { LogOut } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 
 const navItem =
   'flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-colors'
+
+// Cada item do menu tem a sua pokebola (os arquivos ficam em public/pokemon/bolas).
+const NAV = [
+  { to: '/', label: 'Dashboard', ball: 'poke-ball', end: true },
+  { to: '/produtos', label: 'Produtos', ball: 'great-ball' },
+  { to: '/vendas', label: 'Vendas', ball: 'ultra-ball' },
+  { to: '/cardapio', label: 'Cardápio', ball: 'premier-ball' },
+  { to: '/vitrine', label: 'Vitrine', ball: 'master-ball' },
+]
 
 export default function Layout() {
   const { signOut, session } = useAuth()
@@ -19,53 +28,26 @@ export default function Layout() {
             <span className="hidden text-xs text-gray-500 sm:inline">Controle de Estoque</span>
           </div>
 
-          <nav className="flex items-center gap-1">
-            <NavLink
-              to="/"
-              end
-              className={({ isActive }) =>
-                `${navItem} ${isActive ? 'bg-gold-500/10 text-gold-500' : 'text-gray-300 hover:bg-navy-700'}`
-              }
-            >
-              <LayoutDashboard size={16} />
-              Dashboard
-            </NavLink>
-            <NavLink
-              to="/produtos"
-              className={({ isActive }) =>
-                `${navItem} ${isActive ? 'bg-gold-500/10 text-gold-500' : 'text-gray-300 hover:bg-navy-700'}`
-              }
-            >
-              <Package size={16} />
-              Produtos
-            </NavLink>
-            <NavLink
-              to="/vendas"
-              className={({ isActive }) =>
-                `${navItem} ${isActive ? 'bg-gold-500/10 text-gold-500' : 'text-gray-300 hover:bg-navy-700'}`
-              }
-            >
-              <History size={16} />
-              Vendas
-            </NavLink>
-            <NavLink
-              to="/cardapio"
-              className={({ isActive }) =>
-                `${navItem} ${isActive ? 'bg-gold-500/10 text-gold-500' : 'text-gray-300 hover:bg-navy-700'}`
-              }
-            >
-              <FileText size={16} />
-              Cardápio
-            </NavLink>
-            <NavLink
-              to="/vitrine"
-              className={({ isActive }) =>
-                `${navItem} ${isActive ? 'bg-gold-500/10 text-gold-500' : 'text-gray-300 hover:bg-navy-700'}`
-              }
-            >
-              <Store size={16} />
-              Vitrine
-            </NavLink>
+          <nav className="flex flex-wrap items-center gap-1">
+            {NAV.map(({ to, label, ball, end }) => (
+              <NavLink
+                key={to}
+                to={to}
+                end={end}
+                className={({ isActive }) =>
+                  `${navItem} ${isActive ? 'nav-ativo bg-gold-500/10 text-gold-500' : 'text-gray-300 hover:bg-navy-700'}`
+                }
+              >
+                <img
+                  src={`/pokemon/bolas/${ball}.png`}
+                  alt=""
+                  aria-hidden="true"
+                  draggable="false"
+                  className="nav-ball"
+                />
+                {label}
+              </NavLink>
+            ))}
           </nav>
 
           {session && (

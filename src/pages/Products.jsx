@@ -10,6 +10,7 @@ import { registerSaleRpc } from '../lib/salesApi'
 import ProductForm from '../components/ProductForm'
 import StockOutModal from '../components/StockOutModal'
 import MultiSaleModal from '../components/MultiSaleModal'
+import PageHeader from '../components/PageHeader'
 
 const SORT_OPTIONS = [
   { value: 'created_at-desc', label: 'Mais recentes' },
@@ -138,32 +139,36 @@ export default function Products() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-xl font-semibold text-gray-100">Produtos</h1>
-        <div className="flex gap-2">
-          <button
-            onClick={handleExportCSV}
-            className="flex items-center gap-2 rounded-lg border border-navy-600 px-4 py-2 text-sm font-semibold text-gray-100 hover:bg-navy-700"
-          >
-            <Download size={16} />
-            Exportar CSV
-          </button>
-          <button
-            onClick={() => setShowMultiSale(true)}
-            className="flex items-center gap-2 rounded-lg border border-navy-600 px-4 py-2 text-sm font-semibold text-gray-100 hover:bg-navy-700"
-          >
-            <Layers size={16} />
-            Venda múltipla
-          </button>
-          <button
-            onClick={openNewForm}
-            className="flex items-center gap-2 rounded-lg bg-gold-500 px-4 py-2 text-sm font-semibold text-navy-950 hover:bg-gold-400"
-          >
-            <Plus size={16} />
-            Novo produto
-          </button>
-        </div>
-      </div>
+      <PageHeader
+        pokemon="snorlax"
+        title="Produtos"
+        subtitle="Tudo o que tem na loja, com custo, preço de venda e quantidade."
+        actions={
+          <>
+            <button
+              onClick={handleExportCSV}
+              className="flex items-center gap-2 rounded-lg border border-navy-600 bg-navy-900/60 px-4 py-2 text-sm font-semibold text-gray-100 hover:bg-navy-700"
+            >
+              <Download size={16} />
+              Exportar CSV
+            </button>
+            <button
+              onClick={() => setShowMultiSale(true)}
+              className="flex items-center gap-2 rounded-lg border border-navy-600 bg-navy-900/60 px-4 py-2 text-sm font-semibold text-gray-100 hover:bg-navy-700"
+            >
+              <Layers size={16} />
+              Venda múltipla
+            </button>
+            <button
+              onClick={openNewForm}
+              className="flex items-center gap-2 rounded-lg bg-gold-500 px-4 py-2 text-sm font-semibold text-navy-950 hover:bg-gold-400"
+            >
+              <Plus size={16} />
+              Novo produto
+            </button>
+          </>
+        }
+      />
 
       <div className="flex flex-wrap gap-3">
         <div className="relative flex-1 min-w-[200px]">
