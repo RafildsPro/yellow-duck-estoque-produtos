@@ -5,6 +5,7 @@ import { formatBRL } from '../lib/format'
 import { LOW_STOCK_THRESHOLD } from '../lib/constants'
 import PageHeader from '../components/PageHeader'
 import MapaMG from '../components/MapaMG'
+import FalaDaLoja from '../components/FalaDaLoja'
 
 function StatCard({ icon: Icon, label, value, accent }) {
   return (
@@ -83,7 +84,7 @@ export default function Dashboard() {
   return (
     <div className="space-y-6">
       <div className="grid gap-4 lg:grid-cols-[1fr_15rem]">
-        <PageHeader pokemon="psyduck" title="Dashboard" fala="Bem-vindo à Yellow Duck!" />
+        <PageHeader pokemon="psyduck" title="Dashboard" fala={<FalaDaLoja />} />
         <div className="hidden lg:block">
           <MapaMG />
         </div>
