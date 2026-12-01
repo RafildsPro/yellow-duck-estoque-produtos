@@ -3,13 +3,15 @@ import { LogOut } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 
 const navItem =
-  'flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-colors'
+  'flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-sm font-medium transition-colors sm:gap-2 sm:px-4'
 
 // Cada item do menu tem a sua pokebola (os arquivos ficam em public/pokemon/bolas).
 const NAV = [
   { to: '/', label: 'Dashboard', ball: 'poke-ball', end: true },
   { to: '/produtos', label: 'Produtos', ball: 'great-ball' },
   { to: '/vendas', label: 'Vendas', ball: 'ultra-ball' },
+  // no celular o nome encurta ("Gastos") para o menu não ocupar tantas linhas
+  { to: '/gastos', label: 'Gastos/Investimento', short: 'Gastos', ball: 'luxury-ball' },
   { to: '/cardapio', label: 'Cardápio', ball: 'premier-ball' },
   { to: '/vitrine', label: 'Vitrine', ball: 'master-ball' },
 ]
@@ -29,7 +31,7 @@ export default function Layout() {
           </div>
 
           <nav className="flex flex-wrap items-center gap-1">
-            {NAV.map(({ to, label, ball, end }) => (
+            {NAV.map(({ to, label, short, ball, end }) => (
               <NavLink
                 key={to}
                 to={to}
@@ -45,7 +47,14 @@ export default function Layout() {
                   draggable="false"
                   className="nav-ball"
                 />
-                {label}
+                {short ? (
+                  <>
+                    <span className="sm:hidden">{short}</span>
+                    <span className="hidden sm:inline">{label}</span>
+                  </>
+                ) : (
+                  label
+                )}
               </NavLink>
             ))}
           </nav>

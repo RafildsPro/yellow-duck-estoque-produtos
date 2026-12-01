@@ -131,6 +131,9 @@ function totals(sales) {
   return { amount: round2(amount), profit: round2(profit), cost: round2(cost), count: sales.length, withoutCost }
 }
 
+// Totais das vendas de um intervalo de datas (inclusive): faturamento, lucro, custo...
+export const rangeTotals = (sales, from, to) => totals(sales.filter((s) => s.sold_at >= from && s.sold_at <= to))
+
 export function summarize(sales, today) {
   const yesterday = addDays(today, -1)
   const start = monthStart(today)

@@ -6,6 +6,7 @@ import RedefinirSenha from './pages/RedefinirSenha'
 import Dashboard from './pages/Dashboard'
 import Products from './pages/Products'
 import Vendas from './pages/Vendas'
+import Gastos from './pages/Gastos'
 import Cardapio from './pages/Cardapio'
 import Vitrine from './pages/Vitrine'
 
@@ -20,6 +21,7 @@ function App() {
           <Route path="/" element={<Dashboard />} />
           <Route path="/produtos" element={<Products />} />
           <Route path="/vendas" element={<Vendas />} />
+          <Route path="/gastos" element={<Gastos />} />
           <Route path="/cardapio" element={<Cardapio />} />
           <Route path="/vitrine" element={<Vitrine />} />
         </Route>

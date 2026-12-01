@@ -57,4 +57,18 @@ begin
   end if;
 end $$;
 
+-- gastos e investimentos pessoais (a tabela só existe depois de rodar supabase/gastos.sql)
+do $$
+begin
+  if to_regclass('public.personal_entries') is not null then
+    drop policy if exists "public full access" on public.personal_entries;
+    drop policy if exists "authenticated full access" on public.personal_entries;
+    create policy "authenticated full access" on public.personal_entries
+      for all
+      to authenticated
+      using (true)
+      with check (true);
+  end if;
+end $$;
+
 notify pgrst, 'reload schema';
