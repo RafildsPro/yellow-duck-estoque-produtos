@@ -253,3 +253,9 @@ a.nav-ativo .nav-ball {
   background: var(--color-navy-600);
   border-radius: 999px;
 }
+
+/* O Edge desenha o próprio olhinho nos campos de senha; escondemos o dele para ficar só o nosso. */
+input::-ms-reveal,
+input::-ms-clear {
+  display: none;
+}

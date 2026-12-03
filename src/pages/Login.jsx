@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Navigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
+import PasswordInput from '../components/PasswordInput'
 
 const inputClass =
   'w-full rounded-lg border border-navy-600 bg-navy-800 px-3 py-2 text-gray-100 outline-none focus:border-gold-500'
@@ -76,9 +77,9 @@ export default function Login() {
           {!forgot && (
             <div>
               <label className="mb-1 block text-sm text-gray-300">Senha</label>
-              <input
-                type="password"
+              <PasswordInput
                 required
+                autoComplete="current-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 className={inputClass}

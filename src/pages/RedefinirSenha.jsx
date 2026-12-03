@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
+import PasswordInput from '../components/PasswordInput'
 
 const inputClass =
   'w-full rounded-lg border border-navy-600 bg-navy-800 px-3 py-2 text-gray-100 outline-none focus:border-gold-500'
@@ -132,8 +133,7 @@ export default function RedefinirSenha() {
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
           <label className="mb-1 block text-sm text-gray-300">Nova senha</label>
-          <input
-            type="password"
+          <PasswordInput
             required
             minLength={MIN_LENGTH}
             autoComplete="new-password"
@@ -145,8 +145,7 @@ export default function RedefinirSenha() {
         </div>
         <div>
           <label className="mb-1 block text-sm text-gray-300">Repita a nova senha</label>
-          <input
-            type="password"
+          <PasswordInput
             required
             autoComplete="new-password"
             value={confirm}
